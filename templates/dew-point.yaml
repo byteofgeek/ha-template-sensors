@@ -1,0 +1,23 @@
+# For a UI helper, copy only the Jinja under state: and set the unit of measurement, device class etc, manually
+# Calculates approximate indoor dew point using the Magnus formula.
+# Replace both room bedroom source IDs below; temperature must be Celsius, relative humidity must be percent, and both must be the same room.
+
+- sensor:
+    - name: "Room Dew Point"
+      unique_id: "room_dew_point"
+      unit_of_measurement: "°C"
+      device_class: "temperature"
+      state_class: "measurement"
+      icon: "mdi:thermometer-water"
+      state: |-
+        {% set t = states('sensor.room_temperature') | float(none) %}
+        {% set rh = states('sensor.room_humidity') | float(none) %}
+
+        {% if t is not none and rh is not none and 0 < rh <= 100 %}
+          {% set a = 17.62 %}
+          {% set b = 243.12 %}
+          {% set gamma = log(rh / 100) + (a * t) / (b + t) %}
+          {{ ((b * gamma) / (a - gamma)) | round(1) }}
+        {% else %}
+          {{ none }}
+        {% endif %}

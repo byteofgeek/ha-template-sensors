@@ -1,0 +1,25 @@
+# For a UI helper, copy only the Jinja under state: and set the unit of measurement, device class etc, manually
+# Counts configured rooms whose climate entity reports hvac_action: heating.
+# Replace all climate.* IDs with one climate entity per room.
+
+- sensor:
+    - name: "Rooms Currently Heating"
+      unique_id: "rooms_currently_heating"
+      unit_of_measurement: "rooms"
+      state_class: "measurement"
+      icon: "mdi:radiator"
+      state: |-
+        {% set rooms = [
+          'climate.kitchen',
+          'climate.lounge',
+          'climate.hallway',
+          'climate.office',
+          'climate.guest_bedroom',
+          'climate.master_bedroom'
+        ] %}
+
+        {{ expand(rooms)
+           | selectattr('attributes.hvac_action', 'defined')
+           | selectattr('attributes.hvac_action', 'eq', 'heating')
+           | list
+           | count }}

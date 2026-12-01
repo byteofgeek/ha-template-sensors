@@ -1,0 +1,40 @@
+# For a UI helper, copy only the Jinja under state: and set the unit of measurement, device class etc, manually
+# Discovers numeric percentage battery sensors and lists those below 25%.
+# Edit excluded list for your own devices.
+# Change the threshold as needed.
+
+- sensor:
+    - name: "Low Battery Devices"
+      unique_id: "low_battery_devices"
+      icon: "mdi:battery-alert"
+      state: |-
+        {% set threshold = 25 %}
+
+        {% set excluded = [
+          'sensor.all_battery_sensors',
+          'sensor.phone_battery_level',
+          'sensor.tablet_battery_level',
+          'sensor.lock_battery'
+        ] %}
+
+        {% set ns = namespace(low=[]) %}
+
+        {% for sensor in states.sensor
+           | selectattr('attributes.device_class', 'defined')
+           | selectattr('attributes.device_class', 'eq', 'battery') %}
+
+          {% set battery = sensor.state | float(none) %}
+
+          {% if sensor.entity_id not in excluded
+             and sensor.attributes.get('unit_of_measurement') == '%'
+             and battery is not none
+             and 0 <= battery < threshold %}
+
+            {% set ns.low = ns.low + [
+              sensor.name ~ ' (' ~ sensor.state ~ '%)'
+            ] %}
+
+          {% endif %}
+        {% endfor %}
+
+        {{ ns.low | join(', ') if ns.low else 'No low batteries' }}

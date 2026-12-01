@@ -1,0 +1,34 @@
+# For a UI helper, copy only the Jinja under state: and set the unit of measurement, device class etc, manually
+# Returns readable names of open contacts and not a numeric count.
+# Replace the four binary_sensor IDs and display labels in contacts below.
+
+- sensor:
+    - name: "Open Contact Sensors"
+      unique_id: "open_contact_sensors"
+      icon: "mdi:door-open"
+      state: |-
+        {% set contacts = {
+          'binary_sensor.main_window_sensor_contact': 'Main Window',
+          'binary_sensor.back_door_sensor_contact': 'Back Door',
+          'binary_sensor.kitchen_window_sensor_contact': 'Kitchen Window',
+          'binary_sensor.gate_sensor_contact': 'Garden Gate'
+        } %}
+
+        {% set ns = namespace(open=[], unavailable=[]) %}
+
+        {% for entity, name in contacts.items() %}
+          {% if is_state(entity, 'on') %}
+            {% set ns.open = ns.open + [name] %}
+          {% elif not is_state(entity, 'off') %}
+            {% set ns.unavailable = ns.unavailable + [name] %}
+          {% endif %}
+        {% endfor %}
+
+        {% if ns.open %}
+          {{ ns.open | join(', ') }}
+          {%- if ns.unavailable %} (Some sensors unavailable){% endif %}
+        {% elif ns.unavailable %}
+          Unable to confirm all closed
+        {% else %}
+          All closed
+        {% endif %}

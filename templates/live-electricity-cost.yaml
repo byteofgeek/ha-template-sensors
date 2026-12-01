@@ -1,0 +1,28 @@
+# For a UI helper, copy only the Jinja under state: and set the unit of measurement, device class etc, manually
+# Replace sensor.smart_plug_power with a power sensor in W (not kWh).
+# Replace rates 6.66 / 31.58 and time period 23:30 / 06:30 with your tariff.
+
+- sensor:
+    - name: "Current Electricity Tariff"
+      unique_id: "current_electricity_tariff"
+      unit_of_measurement: "p/kWh"
+      state_class: "measurement"
+      icon: "mdi:cash"
+      state: |-
+        {% set time = now().strftime('%H:%M') %}
+        {{ 6.66 if time >= '23:30' or time < '06:30' else 31.58 }}
+
+    - name: "House Running Cost"
+      unique_id: "house_running_cost"
+      unit_of_measurement: "p/h"
+      state_class: "measurement"
+      icon: "mdi:cash-clock"
+      state: |-
+        {% set power = states('sensor.smart_plug_power') | float(none) %}
+        {% set rate = states('sensor.current_electricity_tariff') | float(none) %}
+
+        {% if power is not none and rate is not none %}
+          {{ ((power / 1000) * rate) | round(2) }}
+        {% else %}
+          {{ none }}
+        {% endif %}
